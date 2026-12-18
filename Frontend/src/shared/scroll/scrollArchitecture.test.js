@@ -43,15 +43,17 @@ test('the composite sticky header owns global navigation and active controls', (
   expect(styles).toMatch(/\.game-header\s*\{[^}]*grid-template-columns:\s*max-content minmax\(0, 1fr\)/s)
   expect(styles).toMatch(/\.app-sticky-header\s*\{[^}]*position:\s*sticky[^}]*top:\s*0/s)
   expect(styles).toMatch(/\.game-header\s*\{[^}]*position:\s*static/s)
-  expect(layout).toContain('className="app-sticky-header"')
+  expect(layout).toContain("'app-sticky-header'")
+  expect(layout).toContain('className={stickyHeaderClassName}')
   expect(layout).toContain('className="active-section-controls"')
   expect(app).toContain('sectionControls={sectionControls}')
 })
 
 test('each active section supplies its controls only through the composite header', () => {
   expect(rateMoviesControls).toContain('className="game-search-row"')
-  expect(rateMoviesControls).toContain('className="rated-counter"')
+  expect(rateMoviesControls).not.toContain('rated-counter')
   expect(ratedMoviesControls).toContain('className="review-profile-toolbar"')
+  expect(ratedMoviesControls).toContain('className="review-profile-summary"')
   expect(recommendationControls).toContain('className="recommend-toolbar compact-recommend-toolbar"')
   expect(app).toContain('<RateMoviesControls')
   expect(app).toContain('<RatedMoviesControls')
@@ -70,7 +72,7 @@ test('the sticky header has no top scroll gap and the return button starts hidde
 test('step changes preserve the initial header and then reset to absolute top', () => {
   expect(layout).toContain('const hasMountedRef = useRef(false)')
   expect(layout).toContain('if (!hasMountedRef.current)')
-  expect(layout).toContain("scrollToApplicationTop(container, 'auto')")
+  expect(layout).toContain("scrollToApplicationTop(scrollRef.current, 'auto')")
 })
 
 test('catalogue infinite loading observes the shared shell context', () => {
