@@ -1,14 +1,18 @@
 function RatedMoviesControls({ ratedMoviesCount, onClearProfile, canClearProfile }) {
+  if (!ratedMoviesCount && !canClearProfile) return null
+
   const profileLabel = `${ratedMoviesCount} ${
     ratedMoviesCount === 1 ? 'película valorada' : 'películas valoradas'
   }`
 
   return (
     <div className="review-profile-toolbar">
-      <div className="review-profile-summary">
-        <span className="review-profile-summary-icon" aria-hidden="true">★</span>
-        <strong>{profileLabel}</strong>
-      </div>
+      {ratedMoviesCount ? (
+        <div className="review-profile-summary">
+          <span className="review-profile-summary-icon" aria-hidden="true">★</span>
+          <strong>{profileLabel}</strong>
+        </div>
+      ) : null}
 
       {canClearProfile ? (
         <button

@@ -28,6 +28,7 @@ import {
   hasMinimumRecommendationRatings,
 } from './features/recommendations/strategies'
 import AppLayout from './shared/components/AppLayout'
+import ProfileResetDialog from './shared/components/ProfileResetDialog'
 import StepNavigation from './shared/components/StepNavigation'
 import StepShell from './shared/components/StepShell'
 
@@ -78,6 +79,9 @@ function App() {
   const [catalogError, setCatalogError] = useState('')
   const [recommendationError, setRecommendationError] = useState(null)
   const [recommendationNotice, setRecommendationNotice] = useState('')
+  const [isResetDialogOpen, setIsResetDialogOpen] = useState(false)
+  const [recommendationSuccessToken, setRecommendationSuccessToken] = useState(0)
+  const [recommendationSuccessAlgorithm, setRecommendationSuccessAlgorithm] = useState(null)
   const catalogRequestIdRef = useRef(0)
   const skipNextPersistRef = useRef(false)
   const selectedAlgorithm = selectedStrategy === 'content'
@@ -117,6 +121,8 @@ function App() {
       setRecommendationsByAlgorithm(session.recommendationsByAlgorithm)
       setRecommendationError(null)
       setRecommendationNotice('')
+      setRecommendationSuccessToken(0)
+      setRecommendationSuccessAlgorithm(null)
     }
     window.addEventListener('storage', syncSession)
     return () => window.removeEventListener('storage', syncSession)
@@ -220,6 +226,17 @@ function App() {
   }, [catalogSearch])
 
   useEffect(() => {
+    if (!recommendationSuccessToken) return undefined
+
+    const timeoutId = window.setTimeout(() => {
+      setRecommendationSuccessToken(0)
+      setRecommendationSuccessAlgorithm(null)
+    }, 1600)
+
+    return () => window.clearTimeout(timeoutId)
+  }, [recommendationSuccessToken])
+
+  useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     loadCatalogPage({
       page: 1,
@@ -280,6 +297,8 @@ function App() {
     setSelectedStrategy(strategy)
     setRecommendationError(null)
     setRecommendationNotice('')
+    setRecommendationSuccessToken(0)
+    setRecommendationSuccessAlgorithm(null)
   }
 
   function handleNextStep() {
@@ -325,6 +344,8 @@ function App() {
           generatedAt: new Date().toISOString(),
         },
       }))
+      setRecommendationSuccessToken((currentToken) => currentToken + 1)
+      setRecommendationSuccessAlgorithm(selectedAlgorithm)
     } catch (error) {
       if (
         error instanceof RecommendationRequestError &&
@@ -388,7 +409,10 @@ function App() {
   )
 
   function handleClearProfile() {
-    if (!window.confirm('¿Quieres borrar todas tus valoraciones y recomendaciones guardadas?\n\nEsta acción reiniciará tu perfil local y no se puede deshacer.')) return
+    setIsResetDialogOpen(true)
+  }
+
+  function handleConfirmClearProfile() {
     const session = createDefaultSession()
     skipNextPersistRef.current = true
     clearSession()
@@ -399,6 +423,9 @@ function App() {
     setRecommendationsByAlgorithm(session.recommendationsByAlgorithm)
     setRecommendationError(null)
     setRecommendationNotice('')
+    setRecommendationSuccessToken(0)
+    setRecommendationSuccessAlgorithm(null)
+    setIsResetDialogOpen(false)
     setActiveStep(1)
   }
 
@@ -435,64 +462,77 @@ function App() {
       onGenerateRecommendations={handleGenerateRecommendations}
       isLoadingRecommendations={isLoadingRecommendations}
       ratedMoviesCount={ratedMoviesCount}
+      hasCachedRecommendations={Boolean(cachedRecommendation?.response)}
+      successFeedbackToken={recommendationSuccessAlgorithm === selectedAlgorithm
+        ? recommendationSuccessToken
+        : 0}
     />
   )
 
   return (
-    <AppLayout
-      activeStep={activeStep}
-      steps={STEPS}
-      onStepSelect={setActiveStep}
-      sectionControls={sectionControls}
-    >
-      <StepShell errorMessage={stepErrorMessage}>
-        {activeStep === 1 ? (
-          <RateMoviesStep
-            movies={movies}
-            ratings={ratings}
-            isCatalogLoading={isCatalogLoading}
-            isCatalogLoadingMore={isCatalogLoadingMore}
-            catalogHasLoaded={catalogPage > 0 || movies.length > 0}
-            hasMoreCatalogPages={hasMoreCatalogPages}
-            catalogError={catalogError}
-            onRate={handleRate}
-            onLoadMore={handleLoadMoreMovies}
-            onRetryLoadMovies={handleRetryLoadMovies}
-          />
-        ) : null}
+    <>
+      <AppLayout
+        activeStep={activeStep}
+        steps={STEPS}
+        onStepSelect={setActiveStep}
+        sectionControls={sectionControls}
+      >
+        <StepShell errorMessage={stepErrorMessage}>
+          {activeStep === 1 ? (
+            <RateMoviesStep
+              movies={movies}
+              ratings={ratings}
+              isCatalogLoading={isCatalogLoading}
+              isCatalogLoadingMore={isCatalogLoadingMore}
+              catalogHasLoaded={catalogPage > 0 || movies.length > 0}
+              hasMoreCatalogPages={hasMoreCatalogPages}
+              catalogError={catalogError}
+              onRate={handleRate}
+              onLoadMore={handleLoadMoreMovies}
+              onRetryLoadMovies={handleRetryLoadMovies}
+            />
+          ) : null}
 
-        {activeStep === 2 ? (
-          <RatedMoviesStep
-            ratedMovies={ratedMovies}
-            ratings={ratings}
-            onRate={handleRate}
-          />
-        ) : null}
+          {activeStep === 2 ? (
+            <RatedMoviesStep
+              ratedMovies={ratedMovies}
+              ratings={ratings}
+              onRate={handleRate}
+              onNavigateToRating={handleNavigateToRating}
+            />
+          ) : null}
 
-        {activeStep === 3 ? (
-          <RecommendationsStep
-            selectedStrategy={selectedStrategy}
-            onGenerateRecommendations={handleGenerateRecommendations}
-            recommendations={visibleRecommendations}
-            isLoadingRecommendations={isLoadingRecommendations}
-            ratedMoviesCount={ratedMoviesCount}
-            ratings={ratings}
-            onRate={handleRate}
-            isStale={recommendationsAreStale}
-            guidanceMessage={recommendationGuidance}
-            onNavigateToRating={handleNavigateToRating}
-          />
-        ) : null}
-      </StepShell>
+          {activeStep === 3 ? (
+            <RecommendationsStep
+              selectedStrategy={selectedStrategy}
+              onGenerateRecommendations={handleGenerateRecommendations}
+              recommendations={visibleRecommendations}
+              isLoadingRecommendations={isLoadingRecommendations}
+              ratedMoviesCount={ratedMoviesCount}
+              ratings={ratings}
+              onRate={handleRate}
+              isStale={recommendationsAreStale}
+              guidanceMessage={recommendationGuidance}
+              onNavigateToRating={handleNavigateToRating}
+            />
+          ) : null}
+        </StepShell>
 
-      <StepNavigation
-        canGoBack={canGoBack}
-        canGoNext={canGoNext}
-        nextButtonLabel={nextButtonLabel}
-        onBack={handlePreviousStep}
-        onNext={handleNextStep}
+        <StepNavigation
+          canGoBack={canGoBack}
+          canGoNext={canGoNext}
+          nextButtonLabel={nextButtonLabel}
+          onBack={handlePreviousStep}
+          onNext={handleNextStep}
+        />
+      </AppLayout>
+
+      <ProfileResetDialog
+        open={isResetDialogOpen}
+        onCancel={() => setIsResetDialogOpen(false)}
+        onConfirm={handleConfirmClearProfile}
       />
-    </AppLayout>
+    </>
   )
 }
 

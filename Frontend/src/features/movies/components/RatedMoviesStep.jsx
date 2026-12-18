@@ -1,9 +1,11 @@
 import MoviesGrid from './MoviesGrid'
+import FriendlyEmptyState from '../../../shared/components/FriendlyEmptyState'
 
 function RatedMoviesStep({
   ratedMovies,
   ratings,
   onRate,
+  onNavigateToRating,
 }) {
   return (
     <div className="review-game-step compact-step">
@@ -16,7 +18,13 @@ function RatedMoviesStep({
           />
         ) : (
           <div className="game-state">
-            <strong>No hay películas valoradas</strong>
+            <FriendlyEmptyState
+              icon="🎬"
+              title="Todavía no conozco tus gustos"
+              description="Valora algunas películas y empezaré a conocerte mejor 😊"
+              actionLabel="Valorar películas"
+              onAction={onNavigateToRating}
+            />
           </div>
         )}
       </section>

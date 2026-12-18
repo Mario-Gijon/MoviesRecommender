@@ -6,6 +6,7 @@ import {
   isStrategyEnabled,
 } from '../strategies'
 import RecommendationCard from './RecommendationCard'
+import FriendlyEmptyState from '../../../shared/components/FriendlyEmptyState'
 
 function RecommendationsStep({
   selectedStrategy,
@@ -131,15 +132,21 @@ function RecommendationsStep({
           </div>
         ) : (
           <div className="game-state">
-            <strong>
-              {guidanceMessage
-                ? 'Completa tu perfil de gustos'
-                : ratedMoviesCount
-                  ? 'Listo para recomendar'
-                  : 'Valora algunas películas primero'}
-            </strong>
-
-            {guidanceMessage ? <span>{guidanceMessage}</span> : null}
+            {needsMoreRatings ? (
+              <FriendlyEmptyState
+                icon="🎬"
+                title="Completa tu perfil de gustos"
+                description={guidanceMessage}
+                actionLabel="Valorar películas"
+                onAction={onNavigateToRating}
+              />
+            ) : (
+              <FriendlyEmptyState
+                icon="✨"
+                title="Tu perfil está listo"
+                description="Ya tengo suficiente para buscarte películas que encajen contigo."
+              />
+            )}
           </div>
         )}
       </section>

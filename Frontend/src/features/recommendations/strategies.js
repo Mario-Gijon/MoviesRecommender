@@ -42,11 +42,11 @@ export function getRecommendationRatingGuidance(ratedMoviesCount) {
     return `${introduction} Te queda solo 1 película más 😊`
   }
 
-  const remainingMessage = remainingRatings === MIN_RECOMMENDATION_RATINGS
-    ? `Te quedan ${remainingRatings} películas por valorar 😊`
-    : `Te quedan ${remainingRatings} películas más 😊`
+  if (remainingRatings === MIN_RECOMMENDATION_RATINGS) {
+    return `${introduction} 😊`
+  }
 
-  return `${introduction} ${remainingMessage}`
+  return `${introduction} Te quedan ${remainingRatings} películas más 😊`
 }
 
 export function getRecommendationRatingCta(ratedMoviesCount) {
